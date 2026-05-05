@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador de QR Code</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            color: #e0e0e0;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3);
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 8px;
+            font-size: 2rem;
+            background: linear-gradient(90deg, #00d4ff, #7b2cbf);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #888;
+            margin-bottom: 30px;
+            font-size: 0.95rem;
+        }
+
+        .input-group {
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+            color: #aaa;
+            font-weight: 500;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            background: rgba(0, 0, 0, 0.2);
+            color: #fff;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        .input-group input:focus {
+            border-color: #00d4ff;
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.2);
+        }
+
+        .input-group input::placeholder {
+            color: #555;
+        }
+
+        .options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .option {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .option label {
+            font-size: 0.85rem;
+            color: #aaa;
+        }
+
+        .option input[type="color"] {
+            width: 100%;
+            height: 42px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            background: rgba(0, 0, 0, 0.2);
+            cursor: pointer;
+            padding: 2px;
+        }
+
+        .option input[type="number"] {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            background: rgba(0, 0, 0, 0.2);
+            color: #fff;
+            font-size: 0.95rem;
+            outline: none;
+        }
+
+        .btn-generate {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #00d4ff, #7b2cbf);
+            color: #fff;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 25px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-generate:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(0, 212, 255, 0.3);
+        }
+
+        .btn-generate:active {
+            transform: translateY(0);
+        }
+
+        .btn-generate:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* QR Code Display Area */
+        .qr-display {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 280px;
+            background: rgba(0, 0, 0, 0.15);
+            border-radius: 16px;
+            border: 2px dashed rgba(255, 255, 255, 0.08);
+            margin-bottom: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .qr-placeholder {
+            text-align: center;
+            color: #555;
+        }
+
+        .qr-placeholder svg {
+            width: 64px;
+            height: 64px;
+            margin-bottom: 12px;
+            opacity: 0.3;
+        }
+
+        .qr-placeholder p {
+            font-size: 0.9rem;
+        }
+
+        #qrcode {
+            display: none;
+            padding: 20px;
+            background: #fff;
+            border-radius: 12px;
+            position: relative;
+            z-index: 2;
+        }
+
+        #qrcode img {
+            display: block;
+            max-width: 100%;
+            height: auto;
+        }
+
+        /* Scanning Animation */
+        .scan-line {
+            position: absolute;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, #00d4ff, transparent);
+            top: 0;
+            left: 0;
+            opacity: 0;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        .scanning .scan-line {
+            animation: scan 1.5s ease-in-out infinite;
+            opacity: 1;
+        }
+
+        @keyframes scan {
+            0% { top: 0; opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { top: 100%; opacity: 0; }
+        }
+
+        /* Particle Animation */
+        .particles {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            z-index: 1;
+            opacity: 0;
+        }
+
+        .generating .particles {
+            opacity: 1;
+        }
+
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: #00d4ff;
+            border-radius: 50%;
+            animation: float 2s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) scale(1); opacity: 0.6; }
+            50% { transform: translateY(-20px) scale(1.5); opacity: 1; }
+        }
+
+        /* Progress Ring */
+        .progress-ring {
+            display: none;
+            position: relative;
+            z-index: 5;
+        }
+
+        .progress-ring svg {
+            transform: rotate(-90deg);
+        }
+
+        .progress-ring circle {
+            fill: none;
+            stroke-width: 4;
+        }
+
+        .progress-ring .bg {
+            stroke: rgba(255, 255, 255, 0.1);
+        }
+
+        .progress-ring .progress {
+            stroke: #00d4ff;
+            stroke-linecap: round;
+            stroke-dasharray: 283;
+            stroke-dashoffset: 283;
+            transition: stroke-dashoffset 0.1s linear;
+        }
+
+        .progress-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #00d4ff;
+        }
+
+        /* Download Button */
+        .btn-download {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid #00d4ff;
+            border-radius: 12px;
+            background: transparent;
+            color: #00d4ff;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-download:hover {
+            background: rgba(0, 212, 255, 0.1);
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.2);
+        }
+
+        .btn-download svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        /* Success Animation */
+        .success-check {
+            display: none;
+            position: absolute;
+            z-index: 10;
+        }
+
+        .success-check svg {
+            width: 60px;
+            height: 60px;
+        }
+
+        .check-circle {
+            stroke-dasharray: 166;
+            stroke-dashoffset: 166;
+            stroke-width: 3;
+            stroke-miterlimit: 10;
+            stroke: #00d4ff;
+            fill: none;
+            animation: stroke 0.6s cubic-bezier(0.65, 0, 0.45, 1) forwards;
+        }
+
+        .check-check {
+            transform-origin: 50% 50%;
+            stroke-dasharray: 48;
+            stroke-dashoffset: 48;
+            stroke-width: 3;
+            stroke: #00d4ff;
+            fill: none;
+            animation: stroke 0.3s cubic-bezier(0.65, 0, 0.45, 1) 0.6s forwards;
+        }
+
+        @keyframes stroke {
+            100% { stroke-dashoffset: 0; }
+        }
+
+        /* URL Preview */
+        .url-preview {
+            text-align: center;
+            margin-top: 12px;
+            font-size: 0.85rem;
+            color: #888;
+            word-break: break-all;
+            display: none;
+        }
+
+        .url-preview.show {
+            display: block;
+        }
+
+        /* Responsive */
+        @media (max-width: 480px) {
+            .container {
+                padding: 25px;
+            }
+            h1 {
+                font-size: 1.5rem;
+            }
+            .options {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+<base target="_blank">
+</head>
+<body>
+    <div class="container">
+        <h1>🔲 Gerador de QR Code</h1>
+        <p class="subtitle">Digite uma URL e veja o QR Code sendo gerado em tempo real</p>
+
+        <div class="input-group">
+            <label for="urlInput">URL ou Texto</label>
+            <input type="text" id="urlInput" placeholder="https://exemplo.com" autocomplete="off">
+        </div>
+
+        <div class="options">
+            <div class="option">
+                <label for="colorDark">Cor do QR Code</label>
+                <input type="color" id="colorDark" value="#000000">
+            </div>
+            <div class="option">
+                <label for="colorLight">Cor de Fundo</label>
+                <input type="color" id="colorLight" value="#ffffff">
+            </div>
+            <div class="option">
+                <label for="size">Tamanho (px)</label>
+                <input type="number" id="size" value="256" min="128" max="512" step="32">
+            </div>
+            <div class="option">
+                <label for="margin">Margem</label>
+                <input type="number" id="margin" value="2" min="0" max="10" step="1">
+            </div>
+        </div>
+
+        <button class="btn-generate" id="btnGenerate" onclick="generateQR()">
+            ✨ Gerar QR Code
+        </button>
+
+        <div class="qr-display" id="qrDisplay">
+            <div class="scan-line"></div>
+            <div class="particles" id="particles"></div>
+
+            <div class="qr-placeholder" id="qrPlaceholder">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <rect x="3" y="3" width="7" height="7" rx="1"/>
+                    <rect x="14" y="3" width="7" height="7" rx="1"/>
+                    <rect x="3" y="14" width="7" height="7" rx="1"/>
+                    <path d="M14 14h7v7h-7zM14 17.5h7M17.5 14v7"/>
+                </svg>
+                <p>O QR Code aparecerá aqui</p>
+            </div>
+
+            <div class="progress-ring" id="progressRing">
+                <svg width="100" height="100">
+                    <circle class="bg" cx="50" cy="50" r="45"/>
+                    <circle class="progress" id="progressCircle" cx="50" cy="50" r="45"/>
+                </svg>
+                <div class="progress-text" id="progressText">0%</div>
+            </div>
+
+            <div class="success-check" id="successCheck">
+                <svg viewBox="0 0 52 52">
+                    <circle class="check-circle" cx="26" cy="26" r="25"/>
+                    <path class="check-check" d="M14.1 27.2l7.1 7.2 16.7-16.8"/>
+                </svg>
+            </div>
+
+            <div id="qrcode"></div>
+        </div>
+
+        <button class="btn-download" id="btnDownload" onclick="downloadQR()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            Baixar QR Code
+        </button>
+
+        <div class="url-preview" id="urlPreview"></div>
+    </div>
+
+    <script>
+        let currentQR = null;
+        let isGenerating = false;
+
+        // Criar partículas
+        function createParticles() {
+            const container = document.getElementById('particles');
+            container.innerHTML = '';
+            for (let i = 0; i < 20; i++) {
+                const p = document.createElement('div');
+                p.className = 'particle';
+                p.style.left = Math.random() * 100 + '%';
+                p.style.top = Math.random() * 100 + '%';
+                p.style.animationDelay = Math.random() * 2 + 's';
+                p.style.animationDuration = (1.5 + Math.random()) + 's';
+                container.appendChild(p);
+            }
+        }
+
+        function generateQR() {
+            if (isGenerating) return;
+
+            const url = document.getElementById('urlInput').value.trim();
+            if (!url) {
+                alert('Por favor, digite uma URL ou texto.');
+                document.getElementById('urlInput').focus();
+                return;
+            }
+
+            isGenerating = true;
+            const btn = document.getElementById('btnGenerate');
+            const display = document.getElementById('qrDisplay');
+            const placeholder = document.getElementById('qrPlaceholder');
+            const qrcodeDiv = document.getElementById('qrcode');
+            const progressRing = document.getElementById('progressRing');
+            const progressCircle = document.getElementById('progressCircle');
+            const progressText = document.getElementById('progressText');
+            const successCheck = document.getElementById('successCheck');
+            const btnDownload = document.getElementById('btnDownload');
+            const urlPreview = document.getElementById('urlPreview');
+
+            // Reset
+            btn.disabled = true;
+            btn.textContent = '⏳ Gerando...';
+            placeholder.style.display = 'none';
+            qrcodeDiv.style.display = 'none';
+            qrcodeDiv.innerHTML = '';
+            btnDownload.style.display = 'none';
+            urlPreview.classList.remove('show');
+            successCheck.style.display = 'none';
+
+            // Mostrar animação
+            display.classList.add('scanning', 'generating');
+            progressRing.style.display = 'block';
+            createParticles();
+
+            const colorDark = document.getElementById('colorDark').value;
+            const colorLight = document.getElementById('colorLight').value;
+            const size = parseInt(document.getElementById('size').value);
+            const margin = parseInt(document.getElementById('margin').value);
+
+            // Animação de progresso
+            let progress = 0;
+            const duration = 1500; // ms
+            const interval = 30;
+            const steps = duration / interval;
+            const increment = 100 / steps;
+
+            const progressTimer = setInterval(() => {
+                progress += increment;
+                if (progress >= 100) progress = 100;
+
+                const offset = 283 - (283 * progress / 100);
+                progressCircle.style.strokeDashoffset = offset;
+                progressText.textContent = Math.floor(progress) + '%';
+
+                if (progress >= 100) {
+                    clearInterval(progressTimer);
+                }
+            }, interval);
+
+            // Gerar QR Code após a animação
+            setTimeout(() => {
+                try {
+                    currentQR = new QRCode(qrcodeDiv, {
+                        text: url,
+                        width: size,
+                        height: size,
+                        colorDark: colorDark,
+                        colorLight: colorLight,
+                        correctLevel: QRCode.CorrectLevel.H,
+                        margin: margin
+                    });
+
+                    // Espera o QR code renderizar
+                    setTimeout(() => {
+                        display.classList.remove('scanning', 'generating');
+                        progressRing.style.display = 'none';
+
+                        // Mostrar check de sucesso
+                        successCheck.style.display = 'block';
+
+                        setTimeout(() => {
+                            successCheck.style.display = 'none';
+                            qrcodeDiv.style.display = 'block';
+                            btnDownload.style.display = 'flex';
+                            urlPreview.textContent = url;
+                            urlPreview.classList.add('show');
+
+                            btn.disabled = false;
+                            btn.textContent = '✨ Gerar Novo QR Code';
+                            isGenerating = false;
+                        }, 1200);
+                    }, 200);
+                } catch (e) {
+                    console.error(e);
+                    alert('Erro ao gerar QR Code. Verifique a URL e tente novamente.');
+                    display.classList.remove('scanning', 'generating');
+                    progressRing.style.display = 'none';
+                    placeholder.style.display = 'block';
+                    btn.disabled = false;
+                    btn.textContent = '✨ Gerar QR Code';
+                    isGenerating = false;
+                }
+            }, duration);
+        }
+
+        function downloadQR() {
+            const qrcodeDiv = document.getElementById('qrcode');
+            const img = qrcodeDiv.querySelector('img');
+
+            if (!img) {
+                alert('Nenhum QR Code para baixar.');
+                return;
+            }
+
+            const url = document.getElementById('urlInput').value.trim();
+            const filename = 'qrcode_' + url.replace(/[^a-zA-Z0-9]/g, '_').substring(0, 30) + '.png';
+
+            const link = document.createElement('a');
+            link.href = img.src;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // Gerar ao pressionar Enter
+        document.getElementById('urlInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                generateQR();
+            }
+        });
+
+        // Atualizar preview em tempo real ao digitar (debounce)
+        let debounceTimer;
+        document.getElementById('urlInput').addEventListener('input', function() {
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(() => {
+                const url = this.value.trim();
+                const preview = document.getElementById('urlPreview');
+                if (url) {
+                    preview.textContent = url;
+                    preview.classList.add('show');
+                } else {
+                    preview.classList.remove('show');
+                }
+            }, 300);
+        });
+    </script>
+</body>
+</html>
